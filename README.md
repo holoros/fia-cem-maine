@@ -52,7 +52,6 @@ config/             Reference tables and lookups (committed)
 
 figures/            Headline result PNGs
 tables/             Endpoint summary CSVs
-manuscript/         Methods note draft + supplements (S2 SDImax, S3 ownership, r17 summary)
 docs/               MEMORY.md (running log) and LANDOWNER_INTEGRATION_STRATEGY.md
 ```
 
@@ -149,7 +148,7 @@ python3 viz/build_r17_summary_figure.py
 
 If this work is used or extended, please cite the in-prep methods note:
 
-> Weiskittel, A. R. (in prep). A state-scale application of FIA coarsened exact matching for Maine forest carbon projections under climate and economic scenarios. Working draft at `manuscript/20260418_fia_cem_maine_methods_note.md`.
+> Weiskittel, A. R. (in prep). A state-scale application of FIA coarsened exact matching for Maine forest carbon projections under climate and economic scenarios.
 
 ## Sources and dependencies
 
