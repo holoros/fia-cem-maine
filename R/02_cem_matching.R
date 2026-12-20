@@ -252,6 +252,23 @@ cem_match_iteration <- function(subjects, donors, iteration, cfg) {
       relationship = "many-to-many"
     )
 
+  # RPA-style minimum donor rule (RPA 2020 FDM, WO-GTR-102 Ch.6: bins hold at
+  # least 20 donor plots). Active when cfg$cem$min_donors or env FCEM_MIN_DONORS
+  # is > 1. Fine and medium passes accept only keys with >= min_donors donors;
+  # the coarse pass accepts any key so no subject is dropped (logged).
+  min_donors <- cfg$cem$min_donors %||% as.integer(Sys.getenv("FCEM_MIN_DONORS", "1"))
+  if (!is.na(min_donors) && min_donors > 1L && nrow(matched_pairs) > 0) {
+    key_n <- don_c |> count(cem_key, name = "n_key_donors")
+    matched_pairs <- matched_pairs |> left_join(key_n, by = "cem_key")
+    n_before <- n_distinct(matched_pairs$subject_row)
+    if (iteration < 3) {
+      matched_pairs <- matched_pairs |> filter(n_key_donors >= min_donors)
+    }
+    cat(sprintf("  min_donors=%d: subjects with a qualifying key %d of %d (iter %d%s)\n",
+                min_donors, n_distinct(matched_pairs$subject_row), n_before, iteration,
+                if (iteration == 3) ", coarse pass accepts any" else ""))
+  }
+
   # Identify matched and unmatched subjects
   matched_subject_rows <- unique(matched_pairs$subject_row)
   unmatched_subjects <- subj_c |>
@@ -349,6 +366,7 @@ run_cem_matching <- function(subjects, remeasured, cfg) {
   iter1 <- cem_match_iteration(remaining, donors, 1, cfg)
   if (nrow(iter1$matched_pairs) > 0) {
     iter1$matched_pairs$cem_iteration <- 1L
+    iter1$matched_pairs$subject_row <- iter1$matched_pairs$subject_row + 1e6  # globally unique across passes (row_number() restarts each pass)
     all_match_pairs <- bind_rows(all_match_pairs, iter1$matched_pairs)
   }
   remaining <- iter1$unmatched
@@ -360,6 +378,7 @@ run_cem_matching <- function(subjects, remeasured, cfg) {
     iter2 <- cem_match_iteration(remaining, donors, 2, cfg)
     if (nrow(iter2$matched_pairs) > 0) {
       iter2$matched_pairs$cem_iteration <- 2L
+    iter2$matched_pairs$subject_row <- iter2$matched_pairs$subject_row + 2e6  # globally unique across passes (row_number() restarts each pass)
       all_match_pairs <- bind_rows(all_match_pairs, iter2$matched_pairs)
     }
     remaining <- iter2$unmatched
@@ -372,6 +391,7 @@ run_cem_matching <- function(subjects, remeasured, cfg) {
     iter3 <- cem_match_iteration(remaining, donors, 3, cfg)
     if (nrow(iter3$matched_pairs) > 0) {
       iter3$matched_pairs$cem_iteration <- 3L
+    iter3$matched_pairs$subject_row <- iter3$matched_pairs$subject_row + 3e6  # globally unique across passes (row_number() restarts each pass)
       all_match_pairs <- bind_rows(all_match_pairs, iter3$matched_pairs)
     }
     remaining <- iter3$unmatched
